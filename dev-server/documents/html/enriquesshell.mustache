@@ -3,15 +3,44 @@
   <head>
     <meta charset="utf-8" />
     <title>PDF (arxiv) OCR math quote render test</title>
-    <!-- Claim to be the arXiv PDF so the client associates the PDF-style annotation
-         (page selector + flattened math quote) and the OCR path resolves this URL. -->
+    <!-- Use the PDF's canonical URI to load annotations associated with that document. -->
     <link rel="canonical" href="https://arxiv.org/pdf/2312.03638" />
   </head>
   <body style="font: 18px/1.7 Georgia, serif; max-width: 42em; margin: 3em auto">
     <h1>arXiv PDF OCR math quote render test</h1>
-    <!-- The exact flattened text-layer capture, so the PDF-style annotation ANCHORS here
-         (not an orphan) and the sidebar runs its OCR recovery path. -->
+    <!-- Keep the stand-in passage available for HTML text anchoring. -->
     <p>Enriques surfaces are quotients of K3 surfaces by basepoint free involutions. They satisfy 2K ∼ 0 and q = 0 and occupy a place somewhere in between rational and K3 surfaces. Unlike K3 surfaces, there are only finitely many moduli spaces of polarized Enriques surfaces, see [GH16]. Each of them parameterizes the same surfaces, with some finite data attached.</p>
+
+    <p>This HTML stand-in uses the canonical URI of the arXiv PDF. Inspect a saved
+      annotation over the introductory passage above, checking that its target is the PDF
+      and its selectors include a <code>PageSelector</code> for the relevant page and a
+      <code>TextQuoteSelector</code> for the selected text. At intake, h routes a PDF
+      selection with a page selector through OCR of the PDF region and stores the result
+      in <code>annotation_normalized</code>. The sidebar renders the API's stored
+      <code>normalized_quote</code>; it performs no OCR when displaying a saved
+      annotation.</p>
+
+    <p><strong>What to look for.</strong> For a saved selection containing the canonical
+      class and irregularity formulas in the passage, the quote should typeset the
+      corresponding mathematics inline, matching the selected region of the PDF and
+      the stored normalized quote. The paragraph is stand-in text, not a guarantee of an
+      exact PDF text-layer capture. Anchoring on this HTML page uses the annotation's
+      text selectors: a highlight may match the passage, or the quote may be greyed out
+      as an orphan if the selectors cannot be anchored. That styling is independent of
+      quote normalization.</p>
+    <ul>
+      <li>A red normalization-error banner instead of a saved quote indicates an error
+        or missing normalized quote in the API payload. Inspect
+        <code>normalization_error</code> and <code>normalized_quote</code> in h.</li>
+      <li>If a saved quote displays flattened math, compare it with the stored
+        <code>normalized_quote</code>. If that value itself contains flattened math
+        instead of recovered TeX, investigate the server's normalization data; the
+        sidebar does not fall back to the raw selector.</li>
+      <li>If the stored quote contains the correct delimited TeX but the sidebar shows
+        the delimiters literally, inspect the sidebar's math rendering. If the stored
+        math differs from the selected PDF region, inspect intake-time OCR and the
+        region selected by the annotation.</li>
+    </ul>
 
     <script class="js-hypothesis-config" type="application/json">
       {"assetRoot": "http://localhost:3011/hypothesis/1.0.0-dummy-version/", "sidebarAppUrl": "http://localhost:3012/fork-app.html", "apiUrl": "http://localhost:5000/api/", "authDomain": "localhost", "openSidebar": true}
