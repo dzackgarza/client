@@ -1,8 +1,8 @@
 diff --git a/node_modules/@hypothesis/annotation-ui/lib/utils/render-markdown.js b/node_modules/@hypothesis/annotation-ui/lib/utils/render-markdown.js
-index ae9c65e..91b2980 100644
+index ae9c65e..1498110 100644
 --- a/node_modules/@hypothesis/annotation-ui/lib/utils/render-markdown.js
 +++ b/node_modules/@hypothesis/annotation-ui/lib/utils/render-markdown.js
-@@ -1,9 +1,28 @@
+@@ -1,9 +1,33 @@
  import createDOMPurify from 'dompurify';
  import escapeHTML from 'escape-html';
 -import katex from 'katex';
@@ -26,13 +26,18 @@ index ae9c65e..91b2980 100644
 +  OutputJax: new SVG({ fontCache: 'none' }),
 +});
 +function renderTeX(tex, display) {
-+  return _mjAdaptor.outerHTML(_mjDoc.convert(tex, { display: display }));
++  var container = _mjDoc.convert(tex, { display: display });
++  var svg = _mjAdaptor.firstChild(container);
++  // The stored TeX is the textual alternative to MathJax's path-only image.
++  // LiteAdaptor only escapes quotes in attributes, so escape HTML entities too.
++  _mjAdaptor.setAttribute(svg, 'aria-label', escapeHTML(tex));
++  return _mjAdaptor.outerHTML(container);
 +}
 +
  // Ensure that any links generated either by Showdown or in the markdown/HTML
  // passed to Showdown open in an external window.
  DOMPurify.addHook('afterSanitizeAttributes', function (node) {
-@@ -48,64 +67,70 @@ function mathPlaceholder(id) {
+@@ -48,67 +72,73 @@ function mathPlaceholder(id) {
   * list of math blocks found in the string, plus the input string with math
   * blocks replaced by placeholders.
   */
@@ -141,3 +146,7 @@ index ae9c65e..91b2980 100644
      } catch (_unused) {
        renderedMath = escapeHTML(block.expression);
      }
+-    return html.replace(mathPlaceholder(block.id), renderedMath);
++    return html.replace(mathPlaceholder(block.id), function () { return renderedMath; });
+   }, html);
+ }
