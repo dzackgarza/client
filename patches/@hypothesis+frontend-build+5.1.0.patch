@@ -1,0 +1,59 @@
+diff --git a/node_modules/@hypothesis/frontend-build/lib/css.js b/node_modules/@hypothesis/frontend-build/lib/css.js
+index e011f45..02a3fae 100644
+--- a/node_modules/@hypothesis/frontend-build/lib/css.js
++++ b/node_modules/@hypothesis/frontend-build/lib/css.js
+@@ -1,5 +1,6 @@
+ import { mkdir, readFile, writeFile } from 'fs/promises';
+-import { basename, dirname, extname, relative } from 'path';
++import { basename, dirname, extname, relative, sep } from 'path';
++import { fileURLToPath } from 'url';
+ 
+ import postcss from 'postcss';
+ 
+@@ -85,7 +86,16 @@
+         : postcssResult.css;
+ 
+       await writeFile(output, content);
+-      await writeFile(sourceMapPath, postcssResult.map.toString());
++      const map = postcssResult.map.toJSON();
++      map.sources = map.sources.map(source =>
++        source.startsWith('file:')
++          ? relative(dirname(output), fileURLToPath(source))
++              .split(sep)
++              .map(encodeURIComponent)
++              .join('/')
++          : source,
++      );
++      await writeFile(sourceMapPath, JSON.stringify(map));
+     }),
+   );
+ }
+diff --git a/node_modules/@hypothesis/frontend-build/lib/manifest.js b/node_modules/@hypothesis/frontend-build/lib/manifest.js
+index 99bf943..5c863fb 100644
+--- a/node_modules/@hypothesis/frontend-build/lib/manifest.js
++++ b/node_modules/@hypothesis/frontend-build/lib/manifest.js
+@@ -33,10 +33,7 @@
+   const manifestDir = path.dirname(manifestPath);
+   const files = globSync(pattern).sort();
+ 
+-  /** @type {Record<string, string>} */
+-  const manifest = {};
+-
+-  await Promise.all(
++  const entries = await Promise.all(
+     files.map(async file => {
+       const fileContent = await readFile(file);
+       const hash = await createHash('sha1');
+@@ -44,10 +41,11 @@
+ 
+       const hashSuffix = hash.digest('hex').slice(0, 6);
+       const relativePath = path.relative(manifestDir, file);
+-      manifest[relativePath] = `${relativePath}?${hashSuffix}`;
++      return [relativePath, `${relativePath}?${hashSuffix}`];
+     }),
+   );
+ 
++  const manifest = Object.fromEntries(entries);
+   const manifestData = Buffer.from(JSON.stringify(manifest, null, 2), 'utf-8');
+   await writeFile(manifestPath, manifestData);
+ 
