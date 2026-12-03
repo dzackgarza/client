@@ -35,7 +35,7 @@ for run in first second; do
   printf 'nodeLinker: node-modules\nenableGlobalCache: false\nenableMirror: false\napprovedGitRepositories:\n  - %s\n' \
     "$url" > "$consumer/.yarnrc.yml"
   if [[ "$run" == first ]]; then
-    (cd "$consumer" && corepack yarn install)
+    (cd "$consumer" && corepack yarn install --no-immutable)
   else
     cp "$scratch/consumer-first/yarn.lock" "$consumer/yarn.lock"
     (cd "$consumer" && corepack yarn install --immutable)
