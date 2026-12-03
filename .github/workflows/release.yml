@@ -1,8 +1,8 @@
 name: Release
 
 permissions:
-  id-token: write # Required for AWS OIDC auth and trusted publishing.
-  contents: write # Required to tag
+  id-token: write
+  contents: write
 
 concurrency:
   group: ${{ github.event.repository.name }}-deploy
@@ -13,12 +13,10 @@ on:
   push:
     branches:
       - main
-      - github-actions-release # TESTING
+      - github-actions-release
 
 env:
-  # S3 bucket that hosts the client's assets
   S3_BUCKET: cdn.hypothes.is
-  # URL that the client's assets are served from
   CDN_URL: https://cdn.hypothes.is/hypothesis
 
 jobs:
@@ -31,8 +29,6 @@ jobs:
   release-staging:
     needs: continuous-integration
     runs-on: ubuntu-latest
-    # This presently uses the AWS / Sentry auth from the old "QA" environment.
-    # We should eventually rename that environment or create a new one.
     environment: qa
     env:
       NOTEBOOK_APP_URL: https://staging.hypothes.is/notebook
@@ -51,7 +47,7 @@ jobs:
       uses: actions/cache@v4
       with:
         path: node_modules
-        key: ${{ runner.os }}-node_modules-${{ hashFiles('yarn.lock') }}
+        key: ${{ runner.os }}-node_modules-${{ hashFiles('yarn.lock', 'patches/**') }}
     - name: Install
       run: yarn install --immutable
     - name: Get version
@@ -97,7 +93,7 @@ jobs:
       uses: actions/cache@v4
       with:
         path: node_modules
-        key: ${{ runner.os }}-node_modules-${{ hashFiles('yarn.lock') }}
+        key: ${{ runner.os }}-node_modules-${{ hashFiles('yarn.lock', 'patches/**') }}
     - name: Install
       run: yarn install --immutable
     - name: Determine release version
@@ -130,7 +126,6 @@ jobs:
     - name: Setup Nodejs
       uses: actions/setup-node@v4
       with:
-        # Explicitly setting up node 24, since npm >=11.5.1 is required for trusted publishing
         node-version: '24'
     - name: Publish npm package
       run: |
